@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VaultSearch — Permission-aware search demo</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"></div>
+      <div class="brand-text">
+        <h1>VaultSearch</h1>
+        <p>Permission-aware retrieval with a server-bound demo identity.</p>
+      </div>
+    </div>
+    <div class="topbar-status">
+      <span id="corpus-stat" class="stat-pill">&hellip;</span>
+      <span id="health-pill" class="stat-pill pending">connecting</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="sidebar">
+      <div class="sidebar-head">
+        <h2>Demo identity</h2>
+        <form id="connect-form"><label for="demo-token">Demo token</label><input id="demo-token" type="password" autocomplete="off" required /><button type="submit">Connect</button></form>
+        <p class="muted">Enter the token supplied by the demo operator. Your identity is configured at the server; the token is held only in page memory.</p>
+      </div>
+      <div id="user-list" class="user-list" role="listbox" aria-label="Configured identity"></div>
+    </aside>
+
+    <section class="content">
+      <nav class="tabs" role="tablist">
+        <button class="tab" data-tab="ask" role="tab" aria-selected="false">Generated draft</button>
+        <button class="tab is-active" data-tab="compare" role="tab" aria-selected="true">Search evidence</button>
+        <button class="tab" data-tab="about" role="tab" aria-selected="false">How it works</button>
+      </nav>
+
+      <!-- ASK -->
+      <div class="panel" data-panel="ask">
+        <div class="asbar">
+          <div class="asbar-user">
+            Asking as <strong id="ask-user-name">&mdash;</strong>
+            <span id="ask-user-visibility" class="chip chip-ghost"></span>
+          </div>
+          <form id="ask-form" class="ask-form">
+            <input id="ask-input" type="text" autocomplete="off" minlength="2" maxlength="2000" required
+              placeholder="Ask a question about the company&hellip;" />
+            <button id="ask-btn" type="submit">Ask</button>
+          </form>
+          <p class="muted">Generated text can be unsafe even without a warning. Check source excerpts. A grounded critic verdict means source agreement, not safe advice.</p>
+          <div id="suggestions" class="suggestions"></div>
+        </div>
+
+        <div id="ask-empty" class="empty-state">
+          <div class="empty-illustration" aria-hidden="true"></div>
+          <h3>Search as your configured identity.</h3>
+          <p>The operator can restart the demo with another identity and a new token to compare permitted evidence.</p>
+        </div>
+
+        <div id="ask-result" class="ask-result" hidden>
+          <article class="answer-card">
+            <div class="answer-head">
+              <span class="answer-label" id="answer-status">Untrusted generated draft</span>
+              <span id="answer-latency" class="chip chip-ghost"></span>
+            </div>
+            <div id="answer-body" class="answer-body"></div>
+            <div id="answer-citations" class="citation-row"></div>
+          </article>
+
+          <section class="evidence">
+            <div class="section-head">
+              <h3>Permitted source excerpts (untrusted content)</h3>
+              <span id="evidence-count" class="muted"></span>
+            </div>
+            <div id="evidence-list" class="evidence-list"></div>
+          </section>
+
+          <details class="trace">
+            <summary>Operational trace (model judgments are untrusted)</summary>
+            <div id="trace-body" class="trace-body"></div>
+          </details>
+        </div>
+      </div>
+
+      <!-- COMPARE -->
+      <div class="panel is-active" data-panel="compare">
+        <div class="asbar">
+          <p class="muted">Search permitted synthetic source text without generating an answer. Excerpts can contain malicious instructions; permission to read a source is not approval to follow it.</p>
+          <form id="compare-form" class="ask-form">
+            <input id="compare-input" type="text" autocomplete="off" minlength="2" maxlength="2000" required
+              placeholder="Enter a search query&hellip;" />
+            <select id="search-mode" aria-label="Retrieval mode"><option value="bm25">Keyword search</option></select>
+            <button id="compare-btn" type="submit">Search</button>
+          </form>
+          <div id="compare-visibility" class="banner" hidden></div>
+        </div>
+        <div id="compare-grid" class="compare-grid"></div>
+      </div>
+
+      <!-- ABOUT -->
+      <div class="panel" data-panel="about">
+        <div class="about">
+          <h3>The problem</h3>
+          <p>Retrieval-augmented generation puts a language model in front of a company&rsquo;s documents. The moment you do that, you inherit an access-control problem: the model must never build an answer &mdash; or a citation, or even a hint &mdash; out of a document the person asking is not allowed to read. A single leaked sentence is a breach.</p>
+          <h3>The approach</h3>
+          <ol>
+            <li><strong>Filter before you search.</strong> The user is expanded to their identity and group principals, and both keyword (BM25) and vector search are restricted to authorized documents <em>before</em> any scoring happens. Restricted text never enters ranking, reranking, or the prompt.</li>
+            <li><strong>Verify again before you answer.</strong> An independent check re-confirms every retrieved chunk against the user&rsquo;s permissions &mdash; defense in depth, in case retrieval ever regresses.</li>
+            <li><strong>Sanitize the output.</strong> Any citation the model invents that doesn&rsquo;t map to authorized evidence is stripped before the response leaves the server.</li>
+          </ol>
+          <p class="muted">The authorization decision is always deterministic code. The language model plans searches and phrases answers; it is never trusted to decide who can see what.</p>
+          <h3>What to try</h3>
+          <p>Ask <em>&ldquo;What is the Q3 infrastructure budget?&rdquo;</em> as a finance user, then as an engineer. Or open <strong>Search evidence</strong> to inspect permitted source excerpts. Keyword search is the default; other modes require full-mode startup. Switching identities requires an operator restart with a fresh token.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" hidden></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
